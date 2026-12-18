@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+REPO_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+
+PROFILE_DIR="${TIKS_PROFILE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/tiks/chrome-profile}"
+EXTENSION_DIR="${REPO_DIR}/extension"
+APP_URL="https://www.tiktok.com"
+
+MODE="app"
+USE_GPU_FLAGS=1
+USE_ZERO_COPY=1
+DRY_RUN=0
+
+usage() {
+  cat <<'EOF'
+Usage: tiks [OPTIONS]
+
+Minimalist, hardware-accelerated TikTok desktop launcher via Chrome App Mode.
+
+Options:
+  (default)             Launch TikTok in isolated Chrome App Mode (--app)
+  --gpu                 Open isolated tiks profile & print instructions for chrome://gpu
+  --extensions          Open isolated tiks profile & print instructions for chrome://extensions
+  --normal              Open TikTok in a normal Chrome window (address bar & DevTools)
+  --no-gpu-flags        Disable custom GPU/VA-API flags (A/B benchmark or fallback)
+  --no-zero-copy        Disable zero-copy flags (Skylake X11 fallback test)
+  --profile-dir <dir>   Override Chrome --user-data-dir path
+  --dry-run             Print the final Chrome command without launching or creating dirs
+  -h, --help            Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --gpu)
+      MODE="gpu"
+      shift
+      ;;
+    --extensions)
+      MODE="extensions"
+      shift
+      ;;
+    --normal)
+      MODE="normal"
+      shift
+      ;;
+    --no-gpu-flags)
+      USE_GPU_FLAGS=0
+      shift
+      ;;
+    --no-zero-copy)
+      USE_ZERO_COPY=0
+      shift
+      ;;
+    --profile-dir)
+      if [[ $# -lt 2 || -z "$2" ]]; then
+        echo "tiks: --profile-dir requires a non-empty path" >&2
+        exit 2
+      fi
+      PROFILE_DIR="$2"
+      shift 2
+      ;;
+    --profile-dir=*)
+      PROFILE_DIR="${1#*=}"
+      if [[ -z "$PROFILE_DIR" ]]; then
+        echo "tiks: --profile-dir requires a non-empty path" >&2
+        exit 2
+      fi
+      shift
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "tiks: unknown option: $1" >&2
+      echo "Run 'tiks --help' for usage." >&2
+      exit 2
+      ;;
+  esac
+done
+
+resolve_chrome_bin() {
+  if [[ -n "${TIKS_CHROME_BIN:-}" ]]; then
+    if [[ -x "$TIKS_CHROME_BIN" ]]; then
+      printf '%s\n' "$TIKS_CHROME_BIN"
+      return 0
+    fi
+    echo "tiks: TIKS_CHROME_BIN is not executable: $TIKS_CHROME_BIN" >&2
+    return 1
+  fi
+
+  local candidate
+  for candidate in google-chrome-stable google-chrome; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+      command -v "$candidate"
+      return 0
+    fi
+  done
+
+  if [[ -x "/opt/google/chrome/google-chrome" ]]; then
+    printf '%s\n' "/opt/google/chrome/google-chrome"
+    return 0
+  fi
+
+  echo "tiks: could not find google-chrome-stable or google-chrome" >&2
+  return 1
+}
+
+extension_likely_loaded() {
+  local prefs="$PROFILE_DIR/Default/Preferences"
+  [[ -f "$prefs" ]] && grep -Fq "$EXTENSION_DIR" "$prefs" 2>/dev/null
+}
+
+CHROME_BIN="$(resolve_chrome_bin)"
+
+CHROME_ARGS=(
+  "--user-data-dir=${PROFILE_DIR}"
+  "--no-first-run"
+  "--no-default-browser-check"
+)
+
+# Verified 2026-12-18 on Intel HD 520 / Chrome 159 X11 (Video Decode: Hardware accelerated).
+if [[ "$USE_GPU_FLAGS" -eq 1 ]]; then
+  CHROME_ARGS+=(
+    "--ignore-gpu-blocklist"
+    "--enable-gpu-rasterization"
+    "--use-gl=angle"
+    "--use-angle=gl"
+  )
+  if [[ "$USE_ZERO_COPY" -eq 1 ]]; then
+    CHROME_ARGS+=(
+      "--enable-zero-copy"
+      "--enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiVideoDecodeLinuxGL,VaapiIgnoreDriverChecks"
+    )
+  else
+    CHROME_ARGS+=(
+      "--enable-features=AcceleratedVideoDecodeLinuxGL,VaapiVideoDecodeLinuxGL,VaapiIgnoreDriverChecks"
+    )
+  fi
+fi
+
+case "$MODE" in
+  app)
+    CHROME_ARGS+=("--app=${APP_URL}")
+    ;;
+  gpu|extensions)
+    # Chrome 159 ignores chrome:// CLI URLs (lands on New Tab); open normal window and print instructions.
+    ;;
+  normal)
+    CHROME_ARGS+=("${APP_URL}")
+    ;;
+esac
+
+if [[ "$DRY_RUN" -eq 1 ]]; then
+  printf '%q ' "$CHROME_BIN" "${CHROME_ARGS[@]}"
+  printf '\n'
+  exit 0
+fi
+
+mkdir -p "$PROFILE_DIR"
+
+if [[ "$MODE" == "gpu" ]]; then
+  echo "tiks: Chrome 159 blocks chrome:// CLI URLs — open the address bar and type: chrome://gpu" >&2
+elif [[ "$MODE" == "extensions" ]]; then
+  echo "tiks: Chrome 159 blocks chrome:// CLI URLs & ignores --load-extension." >&2
+  echo "tiks: 1) Type chrome://extensions in the address bar" >&2
+  echo "tiks: 2) Enable Developer mode" >&2
+  echo "tiks: 3) Click 'Load unpacked' and select: $EXTENSION_DIR" >&2
+elif [[ ( "$MODE" == "app" || "$MODE" == "normal" ) && -f "$EXTENSION_DIR/manifest.json" ]]; then
+  if ! extension_likely_loaded; then
+    echo "tiks: extension not detected in profile yet; run 'tiks --extensions' once to Load unpacked ($EXTENSION_DIR)" >&2
+  fi
+fi
+
+exec "$CHROME_BIN" "${CHROME_ARGS[@]}"

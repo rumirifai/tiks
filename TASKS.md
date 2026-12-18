@@ -8,8 +8,8 @@ Legenda Status: `TODO` | `IN_PROGRESS` | `WAITING_USER` | `DONE` | `BLOCKED`
 
 | ID | Fase | Deskripsi Singkat | Mode | Status |
 |---|---|---|---|---|
-| `T0` | Phase 0 | Verifikasi runtime Chrome 159 (flag VA-API di `chrome://gpu`, status `--load-extension`, `xprop WM_CLASS`, inspeksi selektor DOM awal) | HITL (Checkpoint 1) | `TODO` |
-| `T1` | Phase 1 | Pastikan `.gitignore` tetap utuh, lalu buat `bin/tiks`, `assets/tiks.svg`, `desktop/tiks.desktop`, `install.sh`, `uninstall.sh` + lulus `bash -n` & `desktop-file-validate` | Otomatis | `TODO` |
+| `T0` | Phase 0 | Verifikasi runtime Chrome 159 (flag VA-API di `chrome://gpu`, status `--load-extension`, `xprop WM_CLASS`, inspeksi selektor DOM awal) | HITL (Checkpoint 1) | `DONE` |
+| `T1` | Phase 1 | Pastikan `.gitignore` tetap utuh, lalu buat `bin/tiks`, `assets/tiks.svg`, `desktop/tiks.desktop`, `install.sh`, `uninstall.sh` + lulus `bash -n` & `desktop-file-validate` | Otomatis | `DONE` |
 | `T2` | Phase 2 | Buat `extension/manifest.json`, `settings.js`, `codec-filter.js` (`MAIN` world, `document_start`), & basis `minimal.css` (matikan efek CSS berat) | Otomatis | `TODO` |
 | `T3` | Phase 2 | Buat & jalankan unit test `tests/codec-filter.test.mjs` dan `tests/settings.test.mjs` (`node --test`) | Otomatis | `TODO` |
 | `T4` | Phase 3 | Implementasikan `dom-cleaner.js` & lengkapi `minimal.css` (fokus video, 1 tombol toggle sidebar kiri atas, sidebar collapsible, comment drawer, caption 2 baris expand, sembunyikan distraksi, SPA hooks) | Otomatis | `TODO` |
@@ -22,24 +22,24 @@ Legenda Status: `TODO` | `IN_PROGRESS` | `WAITING_USER` | `DONE` | `BLOCKED`
 
 ## 2. Log Temuan Phase 0 (Diisi Executor Setelah Checkpoint 1)
 
-- **Tanggal Verifikasi**: _(belum diverifikasi)_
-- **Set Flag GPU Chrome 159 Final**: _(belum diverifikasi)_
+- **Tanggal Verifikasi**: `2026-12-18`
+- **Set Flag GPU Chrome 159 Final**: `--ignore-gpu-blocklist --enable-gpu-rasterization --use-gl=angle --use-angle=gl --enable-zero-copy --enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiVideoDecodeLinuxGL,VaapiIgnoreDriverChecks`
 - **Status `chrome://gpu`**:
-  - `Video Decode`: _(belum diverifikasi)_
-  - `Video Acceleration Information`: _(belum diverifikasi)_
-  - Catatan warning/error (jika ada): _(belum diverifikasi)_
+  - `Video Decode`: `Hardware accelerated`
+  - `Video Acceleration Information`: `Decode h264 baseline/main/high (16x16–4096x4096)`, `Decode vp8 (16x16–4096x4096)`, `Decode hevc main & main still-picture (16x16–8192x8192)`; tidak ada VP9/AV1.
+  - Catatan warning/error (jika ada): zero-copy bekerja langsung tanpa perlu `--no-zero-copy`; quirk CLI Chrome 159 memblokir argumen `chrome://...` langsung (jatuh ke New Tab, perlu ketik manual di address bar).
 - **Status `chrome://media-internals`** (saat memutar TikTok):
-  - `kVideoDecoderName`: _(belum diverifikasi)_
-  - Codec aktif dengan filter ON: _(belum diverifikasi)_
-- **Status `--load-extension` di `google-chrome-stable 159.0.8154.58-1`**: _(belum diverifikasi — `SUPPORTED` atau `IGNORED -> pakai tiks --extensions`)_
-- **Output `xprop WM_CLASS` jendela `--app=https://www.tiktok.com`**: _(belum diverifikasi)_
+  - `kVideoDecoderName`: _(akan diverifikasi pada Phase 5 / `T8` setelah ekstensi Phase 2 terpasang)_
+  - Codec aktif dengan filter ON: _(akan diverifikasi pada Phase 5 / `T8`)_
+- **Status `--load-extension` di `google-chrome-stable 159.0.8154.58-1`**: `IGNORED -> pakai one-time Load unpacked via tiks --extensions`
+- **Output `xprop WM_CLASS` jendela `--app=https://www.tiktok.com`**: `WM_CLASS(STRING) = "www.tiktok.com", "Google-chrome"` (`StartupWMClass=www.tiktok.com` cocok persis)
 - **Selektor DOM Aktual Terverifikasi (`data-e2e` / `href` / `aria-label`)**:
-  - Sidebar & navigasi inti (`For You`, `Following`, `Search`, `Inbox`, `Profile`): _(belum diverifikasi)_
-  - Item disembunyikan (`LIVE`, `Explore`, `Friends`, `Upload`, promo, footer): _(belum diverifikasi)_
-  - Feed video, tombol interaksi (`Like`, `Comment`, `Bookmark`, `Share`), caption, comment drawer: _(belum diverifikasi)_
+  - Sidebar & navigasi inti (`For You`, `Following`, `Search`, `Inbox`, `Profile`): `nav-foryou`, `nav-following`, `nav-search`, `nav-search-icon`, `nav-profile`, `nav-more-menu`, `search-box`, `search-box-button`, `search-user-input`, `search-common-link`, `tiktok-logo`, `top-login-button` *(Inbox diverifikasi saat signed-in di Phase 5)*.
+  - Item disembunyikan (`LIVE`, `Explore`, `Friends`, `Upload`, promo, footer): `nav-explore`, `nav-live`, `nav-upload`, `nav-short-drama`, `copyright` *(plus elemen `Friends`/promo saat signed-in)*.
+  - Feed video, tombol interaksi (`Like`, `Comment`, `Bookmark`, `Share`), caption, comment drawer: `see-more-icon`, `desc-span-*` *(tombol interaksi feed & comment drawer saat signed-in diverifikasi lanjut di Phase 3 & Phase 5)*.
 
 ---
 
 ## 3. Log Catatan & Deviasi Executor
 
-- _(Kosong — gunakan bagian ini untuk mencatat deviasi kecil, hasil benchmark before/after CPU, atau penyesuaian selektor saat eksekusi.)_
+- **Phase 0 (`T0`) & Phase 1 (`T1`)**: Chrome 159 memblokir URL `chrome://...` yang dikirim via CLI (otomatis jatuh ke New Tab) dan mengabaikan `--load-extension`. `bin/tiks` disesuaikan agar menghapus `--try-load-extension` dan mencetak petunjuk manual yang jelas pada mode `--gpu` dan `--extensions`. Ditemukan juga selektor distraksi tambahan `nav-short-drama` dan `copyright` di DOM awal TikTok untuk disembunyikan di Phase 3.

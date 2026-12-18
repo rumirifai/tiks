@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=tiks
+GenericName=TikTok Desktop Client
+Comment=Minimalist, hardware-accelerated TikTok desktop app via Chrome App Mode
+Exec=tiks
+Icon=tiks
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=tiktok;video;social;
+StartupNotify=true
+# Verified via xprop WM_CLASS: "www.tiktok.com", "Google-chrome" (2026-12-18)
+StartupWMClass=www.tiktok.com
