@@ -21,7 +21,7 @@ Sebelum menulis atau mengubah kode apa pun, baca dokumen berikut secara beruruta
 - **Jangan menyentuh profil Chrome harian** (`~/.config/google-chrome`). Seluruh profil `tiks` harus terisolasi di `~/.local/share/tiks/chrome-profile` (atau `/tmp/tiks-gpu-test` sementara).
 - **Jangan melakukan reverse-engineering/scraping private API TikTok** atau mencoba membypass CAPTCHA, anti-bot challenge, maupun verifikasi keamanan akun.
 - **Jangan meluncurkan jendela Chrome GUI secara diam-diam**: semua pengujian yang memerlukan jendela Chrome live, login, atau inspeksi visual mengikuti protokol Checkpoint *Human-in-the-Loop* di bawah.
-- **Jangan pernah mengubah remote Git, melakukan `git push`, atau meng-commit `LOCAL_GIT_GUIDE.md`**: manajemen remote/push ke GitHub dilakukan sendiri oleh pengguna, dan `LOCAL_GIT_GUIDE.md` adalah catatan lokal pribadi yang diabaikan `.gitignore`.
+- **Jangan pernah menjalankan perintah Git mutatif (`git init`, `git checkout`/`switch`, `git branch`, `git add`, `git commit`, `git merge`, `git tag`, `git remote`, `git push`) dan jangan menyentuh/meng-commit `LOCAL_GIT_GUIDE.md`**: seluruh manajemen Git, branching, commit, merge, dan push ke GitHub dilakukan sendiri oleh pengguna. (Executor hanya boleh menjalankan perintah baca seperti `git status` atau `git diff` bila diperlukan untuk memeriksa perubahan.)
 
 ---
 
@@ -102,7 +102,7 @@ Semua berkas di `extension/` dan `tests/` wajib mematuhi kontrak persis berikut:
 
 Alat yang terverifikasi tersedia di mesin ini: `node` (`v26.13.1`), `python3`, `jq`, `desktop-file-validate`, `xprop`, dan `git`. (`shellcheck` **tidak terpasang** di mesin ini sehingga tidak dijadikan syarat wajib.)
 
-Seluruh perintah berikut wajib dijalankan dan **lulus 100%** sebelum setiap commit fase dan sebelum meminta Checkpoint 2 (`Phase 5`):
+Seluruh perintah berikut wajib dijalankan dan **lulus 100%** setiap selesai satu fase dan sebelum meminta Checkpoint 2 (`Phase 5`):
 
 ```bash
 bash -n bin/tiks install.sh uninstall.sh
@@ -114,20 +114,13 @@ node --test tests/*.test.mjs
 
 ---
 
-## 6. Kebijakan Git Lokal & Branching (Opsi A — Solo + Executor)
+## 6. Pembagian Wewenang Git & Branching (Opsi A — User Urus Git, Executor Urus Kode)
 
-1. **Branch utama `main` selalu stabil**:
-   - Jika `.git` belum ada saat memulai `T1`, jalankan `git init -b main` di `/home/kyoukaruri/code/tiks` dan buat commit awal dokumen handoff (`docs: initial tiks planning and handoff`) di `main`.
-   - Jika pengguna sudah menjalankan `git init` sebelumnya, langsung gunakan repo yang ada dan pastikan `LOCAL_GIT_GUIDE.md` tetap terabaikan di `.gitignore`.
-2. **Branch pendek terpisah per fase / perbaikan**:
-   - Setiap fase implementasi dikerjakan di branch baru yang bercabang dari `main`:
-     - `feat/phase-1-launcher`
-     - `feat/phase-2-extension-core`
-     - `feat/phase-3-minimal-ui`
-     - `feat/phase-4-playback-settings`
-     - `fix/<topik>` (untuk perbaikan pasca-verifikasi)
-3. **Commit lokal rapi & pembaruan `TASKS.md`**:
-   - Buat commit lokal berformat *Conventional Commits* pada branch fase terkait (contoh: `feat(launcher): add bin/tiks and desktop integration`, `feat(extension): add mv3 manifest, settings, and codec filter`, `test: add unit tests for settings and playback ux`).
-   - Perbarui [`TASKS.md`](./TASKS.md) setiap kali status task berubah dan ikutkan dalam commit fase terkait.
-4. **Wewenang pengguna**:
-   - **Merge ke `main`, penghapusan branch lama, pembuatan tag milestone, konfigurasi remote GitHub, dan `git push` dilakukan sendiri oleh pengguna** (kecuali pengguna meminta secara eksplisit).
+1. **Seluruh operasi Git dilakukan sendiri oleh pengguna**:
+   - Inisialisasi (`git init -b main`), pembuatan branch baru per fase (`feat/phase-1-launcher`, `feat/phase-2-extension-core`, `feat/phase-3-minimal-ui`, `feat/phase-4-playback-settings`, `fix/<topik>`), `git add`, `git commit`, merge ke `main`, penghapusan branch lokal, tag, remote GitHub, dan `git push` sepenuhnya dipegang oleh pengguna.
+2. **Tugas executor per fase**:
+   - Bekerja langsung di branch / working tree yang sedang aktif saat diminta pengguna.
+   - Menulis/memperbarui kode, memperbarui [`TASKS.md`](./TASKS.md), dan menjalankan seluruh verifikasi otomatis (Bagian 5).
+   - Melaporkan daftar file yang berubah & hasil verifikasi agar pengguna dapat me-review, me-commit, dan me-merge ke `main`.
+3. **Integritas `.gitignore`**:
+   - Pastikan `.gitignore` tetap mengabaikan `LOCAL_GIT_GUIDE.md` serta berkas sementara/profil uji (`*.tmp`, `*.bak`, `*.log`, `chrome-profile/`, `tiks-gpu-test/`).

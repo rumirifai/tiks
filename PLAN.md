@@ -12,8 +12,8 @@ Dokumen ini memandu **agent executor** untuk mengimplementasikan proyek `tiks` d
   - Jangan membuat dependensi `node_modules` / bundler.
   - Jangan mengubah Chrome harian pengguna (`~/.config/google-chrome`). Semua eksperimen & aplikasi berjalan pada `--user-data-dir=/home/kyoukaruri/.local/share/tiks/chrome-profile` (atau folder `/tmp/tiks-gpu-test` untuk uji awal).
   - Jangan menyertakan fitur scraping API internal atau bypass verifikasi/CAPTCHA.
-  - **Git Lokal & Branching (Opsi A)**: `main` tetap stabil; gunakan `git init -b main` di awal Phase 1 hanya jika `.git` belum ada, lalu kerjakan tiap fase di branch pendek dari `main` (`feat/phase-1-launcher`, `feat/phase-2-extension-core`, dst.) dengan commit lokal rapi (sertakan pembaruan [`TASKS.md`](./TASKS.md)). Merge ke `main`, tag, & `git push` ke GitHub dilakukan sendiri oleh pengguna.
-  - **Verifikasi Otomatis Wajib** sebelum setiap commit fase & sebelum Checkpoint 2: `bash -n`, `node --check`, `jq empty`, `desktop-file-validate`, dan `node --test tests/*.test.mjs` (lihat detail di [`AGENTS.md`](./AGENTS.md)).
+  - **Git & Branching (Opsi A)**: seluruh command Git (`git init`, buat branch `feat/phase-*` / `fix/*`, `commit`, `merge`, hapus branch lokal, `tag`, `push`) dilakukan sendiri oleh pengguna. Executor hanya menulis kode, memperbarui [`TASKS.md`](./TASKS.md), dan melaporkan perubahan pada branch aktif.
+  - **Verifikasi Otomatis Wajib** setiap selesai satu fase & sebelum Checkpoint 2: `bash -n`, `node --check`, `jq empty`, `desktop-file-validate`, dan `node --test tests/*.test.mjs` (lihat detail di [`AGENTS.md`](./AGENTS.md)).
 
 ---
 
