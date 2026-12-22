@@ -6,7 +6,8 @@ REPO_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 
 PROFILE_DIR="${TIKS_PROFILE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/tiks/chrome-profile}"
 EXTENSION_DIR="${REPO_DIR}/extension"
-APP_URL="https://www.tiktok.com"
+APP_URL="https://www.tiktok.com/foryou"
+WINDOW_SIZE="${TIKS_WINDOW_SIZE:-420,668}"
 
 MODE="app"
 USE_GPU_FLAGS=1
@@ -20,7 +21,7 @@ Usage: tiks [OPTIONS]
 Minimalist, hardware-accelerated TikTok desktop launcher via Chrome App Mode.
 
 Options:
-  (default)             Launch TikTok in isolated Chrome App Mode (--app)
+  (default)             Launch TikTok /foryou in floating 9:16 Chrome App Mode (--app, 420x668)
   --gpu                 Open isolated tiks profile & print instructions for chrome://gpu
   --extensions          Open isolated tiks profile & print instructions for chrome://extensions
   --normal              Open TikTok in a normal Chrome window (address bar & DevTools)
@@ -148,7 +149,7 @@ fi
 
 case "$MODE" in
   app)
-    CHROME_ARGS+=("--app=${APP_URL}")
+    CHROME_ARGS+=("--window-size=${WINDOW_SIZE}" "--app=${APP_URL}")
     ;;
   gpu|extensions)
     # Chrome 159 ignores chrome:// CLI URLs (lands on New Tab); open normal window and print instructions.

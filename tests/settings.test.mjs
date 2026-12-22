@@ -104,6 +104,19 @@ test("applyBootstrapFromLocalStorage sets dataset attributes synchronously", () 
   applyBootstrapFromLocalStorage(ls, docEl);
   assert.equal(docEl.dataset.tiksMinimal, "0");
   assert.equal(docEl.dataset.tiksNoHeavyCss, "1");
+  assert.equal(docEl.dataset.tiksSidebar, "collapsed");
+  assert.equal(docEl.dataset.tiksComments, "collapsed");
+
+  const openEl = { dataset: {} };
+  const openLs = createMemoryStorage({
+    [LOCAL_KEYS.sidebarCollapsed]: "0",
+    [LOCAL_KEYS.commentsCollapsed]: "0",
+  });
+  applyBootstrapFromLocalStorage(openLs, openEl);
+  assert.equal(openEl.dataset.tiksMinimal, "1");
+  assert.equal(openEl.dataset.tiksNoHeavyCss, "1");
+  assert.equal(openEl.dataset.tiksSidebar, "open");
+  assert.equal(openEl.dataset.tiksComments, "open");
 });
 
 test("createSettingsManager load, get isolation, set, subscribe, and reset obey contract", async () => {

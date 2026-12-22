@@ -29,7 +29,7 @@ Pengguna **harus tetap dapat menggunakan seluruh fitur personal TikTok** secara 
 ## 2. Keputusan Arsitektur Terkunci (Hasil `/grill-me`)
 
 1. **Mode Peluncuran & Isolasi Profil**  
-   Menjalankan aplikasi desktop terpisah via **Chrome App Mode** (`--app=https://www.tiktok.com`) dengan profil terisolasi di `~/.local/share/tiks/chrome-profile`, launcher `bin/tiks` (di-symlink ke `~/.local/bin/tiks`), dan entry menu desktop di `~/.local/share/applications/tiks.desktop`.
+   Menjalankan aplikasi desktop terpisah via **Chrome App Mode** portrait 9:16 mengambang (`--window-size=420,668 --app=https://www.tiktok.com/foryou`, tetap bebas di-resize dan tidak memenuhi layar laptop `1366x768`) dengan profil terisolasi di `~/.local/share/tiks/chrome-profile`, launcher `bin/tiks` (di-symlink ke `~/.local/bin/tiks`), dan entry menu desktop di `~/.local/share/applications/tiks.desktop`.
 2. **Strategi Optimasi Performa (Intel HD 520)**  
    Paket lengkap yang tetap dapat dikendalikan pengguna:
    - Flag GPU/VA-API di launcher `bin/tiks` (berdasarkan hasil verifikasi `GPU_AUDIT.md`).
@@ -37,11 +37,13 @@ Pengguna **harus tetap dapat menggunakan seluruh fitur personal TikTok** secara 
    - Penonaktifan CSS berat (`backdrop-filter: blur`, box-shadow berlapis, animasi/transisi dekoratif non-esensial), dapat di-toggle.
    - Auto-pause video ketika jendela tersembunyi/minimized/pindah workspace (`visibilitychange` saat `document.visibilityState === "hidden"`) atau ketika elemen `<video>` berada di luar viewport, dapat di-toggle. **Tidak** menjeda pada `window.blur` agar pemutaran tetap jalan saat dipakai *side-by-side* dengan jendela lain.
 3. **Gaya Tata Letak Minimalis**  
-   **Fokus Video + Sidebar & Komentar Collapsible**:
-   - Video tampil besar dan terpusat di viewport.
-   - Tombol interaksi inti (Like, Komentar, Bookmark, Share, Volume/Mute) tetap terlihat rapi di dekat video.
-   - **Sidebar kiri** dalam kondisi collapsed/tersembunyi secara default, dibuka/tutup lewat **tepat 1 tombol tipis semi-transparan di pojok kiri atas** (`.tiks-sidebar-toggle`) atau shortcut `B`.
-   - **Panel komentar** tersembunyi secara default; dibuka sebagai drawer samping saat pengguna mengklik tombol komentar video atau menekan shortcut `C` (menutup juga dengan `C` atau `Esc`).
+   **Portrait 9:16 Mengambang + Sidebar & Komentar Collapsible**:
+   - Jendela default berasio portrait 9:16 mengambang (`420x668`, bebas di-resize hingga desktop lebar tanpa broken/blank) dan langsung membuka `/foryou`.
+   - Video penuh/terpusat; navbar atas (topbar) disembunyikan penuh di luar halaman Search.
+   - Tombol interaksi inti (Like, Komentar, Bookmark, Share, Volume/Mute) tetap terlihat rapi sebagai overlay kanan bawah pada viewport portrait (`≤ 768px`) atau di samping video pada viewport lebar.
+   - **Sidebar kiri** dalam kondisi collapsed/tersembunyi secara default, dibuka/tutup lewat **tepat 1 tombol tipis semi-transparan di pojok kiri atas** (`.tiks-sidebar-toggle`) atau shortcut `B`. Saat terbuka, lebar sidebar bersifat adaptif: rail ikon ramping **`68px`** pada viewport sempit (`< 1072px`, saat TikTok hanya merender ikon) dan **`220px`** pada desktop lebar (`>= 1072px`, saat TikTok merender label teks).
+   - **Tombol Back kontekstual (`.tiks-back-btn`)** hanya tampil di halaman non-feed (`profile`, `search`, `video`, `messages`, `other`) saat sidebar tertutup, agar halaman FYP tetap bersih dengan 1 tombol `☰`.
+   - **Panel komentar** tersembunyi secara default; dibuka sebagai **bottom sheet** pada viewport portrait (`≤ 768px`) atau **drawer samping kanan** pada viewport lebar saat pengguna mengklik tombol komentar video atau menekan shortcut `C` (menutup juga dengan `C` atau `Esc`).
 4. **Elemen Navigasi & Informasi**  
    - **Dipertahankan** di sidebar collapsible: `For You`, `Following`, `Search` (plus shortcut `/`), `Inbox / Notifikasi`, `Profile`, dan tombol `Pengaturan tiks` (ikon gear).
    - **Caption**: ditampilkan ringkas maksimal **2 baris** (`line-clamp: 2`); klik caption akan memperluas teks penuh.
@@ -158,6 +160,7 @@ Struktur berikut adalah target yang harus dibangun oleh executor di `/home/kyouk
    - Volume persisten: simpan `savedVolume` (dan status mute) ketika pengguna mengubah volume, lalu terapkan kembali saat video baru dimuat (`loadedmetadata` / `play`).
    - Auto-pause: dengarkan `document.visibilitychange` (jeda saat `document.visibilityState === "hidden"`) dan jeda `<video>` di luar viewport (terkendali setting `autoPauseInactive`). **Jangan** menjeda pada `window.blur` agar pemutaran tetap jalan saat dipakai *side-by-side*.
    - Auto-scroll: jika `autoScroll: true`, saat video aktif memicu `ended` (mematikan atribut `loop` pada video aktif bila perlu), picu navigasi ke video berikutnya.
+   - Matikan auto-slide foto (Phase 4 — `disablePhotoAutoSlide: true` default): menghentikan auto-slide pada VT foto/carousel (`.swiper.swiper-initialized` di dalam `DivPhotoPlayerContainer`) sehingga slide hanya bergeser saat pengguna menggeser/menekan panah manual, sambil mempertahankan `<audio>` latar tetap diputar normal (dan ikut pause jika pengguna menekan tombol pause secara eksplisit).
 
 8. **`extension/scripts/settings-ui.js`**:
    - Menyisipkan tombol gear (`Pengaturan tiks`) **di dalam Sidebar** (akses mouse lewat tombol tipis pojok kiri atas untuk membuka Sidebar; tidak menambah tombol gear mengambang terpisah saat Sidebar tertutup) serta mendengarkan shortcut `Alt+,` kapan saja.
@@ -168,6 +171,7 @@ Struktur berikut adalah target yang harus dibangun oleh executor di `/home/kyouk
      - Toggle `Matikan Efek CSS Berat (Blur & Animasi)` (`disableHeavyCss`)
      - Toggle `Auto-Pause Saat Jendela Tidak Aktif` (`autoPauseInactive`)
      - Toggle `Auto-Scroll ke Video Berikutnya` (`autoScroll`)
+     - Toggle `Matikan Auto-Slide Foto` (`disablePhotoAutoSlide`)
      - Toggle `Ringkas Caption (Maks 2 Baris)` (`compactCaption`)
      - Pilihan default `Sidebar Collapsed` & `Komentar Collapsed` saat buka app
      - Ringkasan daftar shortcut keyboard & tombol *"Reset ke Default"*.
@@ -183,6 +187,7 @@ Struktur berikut adalah target yang harus dibangun oleh executor di `/home/kyouk
   "disableHeavyCss": true,
   "autoPauseInactive": true,
   "autoScroll": false,
+  "disablePhotoAutoSlide": true,
   "compactCaption": true,
   "sidebarCollapsed": true,
   "commentsDrawerCollapsed": true,
