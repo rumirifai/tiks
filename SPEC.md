@@ -49,7 +49,7 @@ Pengguna **harus tetap dapat menggunakan seluruh fitur personal TikTok** secara 
    - **Caption**: ditampilkan ringkas maksimal **2 baris** (`line-clamp: 2`); klik caption akan memperluas teks penuh.
    - **Disembunyikan total**: menu `LIVE`, `Explore`, `Friends`, `Upload`, banner/tombol promo `Get App` / `Get Coins`, daftar `Suggested accounts`, serta footer/tautan legal yang memenuhi ruang.
 5. **Kontrol UX & Pengaturan In-Page**  
-   - Karena Chrome App Mode (`--app`) menyembunyikan toolbar ekstensi browser, seluruh konfigurasi diakses melalui **Overlay Pengaturan In-Page** (dibuka via **ikon gear di dalam Sidebar** atau shortcut `Alt+,` kapan saja).
+   - Karena Chrome App Mode (`--app`) menyembunyikan toolbar ekstensi browser, seluruh konfigurasi diakses melalui **Overlay Pengaturan In-Page** (dibuka via **ikon gear di dalam Sidebar** atau shortcut `G` kapan saja).
    - Paket shortcut keyboard lengkap, volume persisten, seeker/progress bar responsif, cycle kecepatan putar (`1x`, `1.25x`, `1.5x`, `2x`) dengan toast feedback, serta toggle **Auto-scroll** ke video berikutnya saat video berakhir.
 6. **Tech Stack**  
    - Ekstensi Chrome **Manifest V3** murni **Vanilla JS + CSS** (tanpa bundler, tanpa `node_modules`), dengan unit test `node --test` bawaan Node.js.
@@ -152,10 +152,11 @@ Struktur berikut adalah target yang harus dibangun oleh executor di `/home/kyouk
      - `M`: mute / unmute
      - `L`: klik tombol Like pada video aktif
      - `C`: buka / tutup drawer komentar
+     - `V`: toggle caption / subtitle (`CC`) pada video aktif
      - `B`: buka / tutup sidebar kiri
      - `/`: fokus ke kolom Search (buka sidebar jika perlu)
      - `S`: siklus kecepatan pemutaran (`1.0x` → `1.25x` → `1.5x` → `2.0x` → `1.0x`) + tampilkan toast status singkat
-     - `Alt+,`: buka / tutup Overlay Pengaturan In-Page
+     - `G`: buka / tutup Overlay Pengaturan In-Page
      - `Escape`: tutup Overlay Pengaturan, atau tutup drawer komentar jika terbuka
    - Volume persisten: simpan `savedVolume` (dan status mute) ketika pengguna mengubah volume, lalu terapkan kembali saat video baru dimuat (`loadedmetadata` / `play`).
    - Auto-pause: dengarkan `document.visibilitychange` (jeda saat `document.visibilityState === "hidden"`) dan jeda `<video>` di luar viewport (terkendali setting `autoPauseInactive`). **Jangan** menjeda pada `window.blur` agar pemutaran tetap jalan saat dipakai *side-by-side*.
@@ -163,7 +164,7 @@ Struktur berikut adalah target yang harus dibangun oleh executor di `/home/kyouk
    - Matikan auto-slide foto (Phase 4 — `disablePhotoAutoSlide: true` default): menghentikan auto-slide pada VT foto/carousel (`.swiper.swiper-initialized` di dalam `DivPhotoPlayerContainer`) sehingga slide hanya bergeser saat pengguna menggeser/menekan panah manual, sambil mempertahankan `<audio>` latar tetap diputar normal (dan ikut pause jika pengguna menekan tombol pause secara eksplisit).
 
 8. **`extension/scripts/settings-ui.js`**:
-   - Menyisipkan tombol gear (`Pengaturan tiks`) **di dalam Sidebar** (akses mouse lewat tombol tipis pojok kiri atas untuk membuka Sidebar; tidak menambah tombol gear mengambang terpisah saat Sidebar tertutup) serta mendengarkan shortcut `Alt+,` kapan saja.
+   - Menyisipkan tombol gear (`Pengaturan tiks`) **di dalam Sidebar** (akses mouse lewat tombol tipis pojok kiri atas untuk membuka Sidebar; tidak menambah tombol gear mengambang terpisah saat Sidebar tertutup) serta mendengarkan shortcut `G` kapan saja.
    - Merender **Overlay Pengaturan In-Page** menggunakan **Shadow DOM** (mode `open` pada host `<div id="tiks-settings-host">`) agar styling panel pengaturan 100% terisolasi dari CSS TikTok dan tidak memengaruhi tata letak halaman.
    - Kontrol yang harus ada di dalam Overlay Pengaturan:
      - Toggle `Mode Tampilan Minimalis` (`minimalMode`)

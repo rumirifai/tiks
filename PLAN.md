@@ -78,10 +78,10 @@ Dokumen ini memandu **agent executor** untuk mengimplementasikan proyek `tiks` d
 1. Implementasikan `/home/kyoukaruri/code/tiks/extension/scripts/playback-ux.js`:
    - Pendeteksi video aktif berbasis posisi viewport (`getBoundingClientRect` / `IntersectionObserver`).
    - Input guard: nonaktifkan shortcut bila fokus di `INPUT`, `TEXTAREA`, `SELECT`, atau elemen `isContentEditable` (uji logikanya di `/home/kyoukaruri/code/tiks/tests/playback-ux.test.mjs`).
-   - Implementasi semua shortcut di `SPEC.md` (`J`/`K`/`↑`/`↓`, `Space`, `←`/`→`, `M`, `L`, `C`, `B`, `/`, `S`, `Alt+,`, `Esc`).
+   - Implementasi semua shortcut di `SPEC.md` (`J`/`K`/`↑`/`↓`, `Space`, `←`/`→`, `M`, `L`, `C`, `V`, `B`, `/`, `S`, `G`, `Esc`).
    - Volume persisten (`savedVolume`), kecepatan putar (`playbackRate`) + toast visual ringan (`pointer-events: none`), auto-pause (`document.visibilitychange` saat `hidden` + jeda `<video>` di luar viewport, **tanpa** `window.blur`), dan auto-scroll (`ended` dengan penonaktifan loop bila aktif).
 2. Implementasikan `/home/kyoukaruri/code/tiks/extension/scripts/settings-ui.js`:
-   - Sisipkan tombol Gear **di dalam Sidebar** (plus akses cepat kapan saja via `Alt+,`).
+   - Sisipkan tombol Gear **di dalam Sidebar** (plus akses cepat kapan saja via `G`).
    - Bangun Overlay Pengaturan In-Page dalam **Shadow DOM** (`<div id="tiks-settings-host">`) agar terisolasi dari stylesheet TikTok.
    - Hubungkan semua toggle ke `window.TiksSettings` + tombol *"Reload Halaman"* bila pengguna mengubah `codecFilterVp9Av1`.
 
@@ -120,7 +120,7 @@ Dokumen ini memandu **agent executor** untuk mengimplementasikan proyek `tiks` d
 - [ ] Login TikTok bertahan antar restart aplikasi (`bin/tiks`).
 - [ ] Fitur wajib berfungsi normal: FYP, Following, Search (`/`), Inbox/Notifikasi, Profile, Like (`L`), Komentar (`C` buka drawer, ketik & kirim komentar tanpa bentrok shortcut).
 - [ ] Elemen distraksi (`LIVE`, `Explore`, `Friends`, `Upload`, promo, footer) tersembunyi rapi dan caption ringkas 2 baris dapat di-expand.
-- [ ] Semua shortcut (`J/K`, `↑/↓`, `Space`, `←/→`, `M`, `L`, `C`, `B`, `/`, `S`, `Alt+,`, `Esc`) dan Overlay Pengaturan In-Page berfungsi, serta toggle setting tersimpan persisten.
+- [ ] Semua shortcut (`J/K`, `↑/↓`, `Space`, `←/→`, `M`, `L`, `C`, `V`, `B`, `/`, `S`, `G`, `Esc`) dan Overlay Pengaturan In-Page berfungsi, serta toggle setting tersimpan persisten.
 - [ ] `install.sh` memasang `tiks` ke menu aplikasi Cinnamon dengan ikon yang benar dan `StartupWMClass` cocok.
 
 ---

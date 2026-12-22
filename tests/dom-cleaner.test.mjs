@@ -7,11 +7,14 @@ const {
   DISTRACTION_E2E,
   CORE_KEEP_E2E,
   classifyRoute,
+  resolveRoute,
   isDistractionElement,
   hideDistractionWithWrapper,
   isSafeToHideContainer,
   isZeroRect,
   findSidebarContainer,
+  findTopBarContainers,
+  findCommentsDrawerContainer,
   markActionBars,
   hasFeedReadyContent,
   shouldShowBackButton,
@@ -44,6 +47,16 @@ test("classifyRoute maps TikTok paths accurately", () => {
   assert.equal(classifyRoute("/messages"), "messages");
   assert.equal(classifyRoute("/messages?u=1"), "messages");
   assert.equal(classifyRoute("/explore"), "other");
+});
+
+test("resolveRoute keeps feed route while FYP comments briefly change URL to /video/ or /photo/", () => {
+  assert.equal(classifyRoute("/@creator/photo/7401234567890"), "video");
+  assert.equal(resolveRoute("/@creator/video/123456", true), "feed");
+  assert.equal(resolveRoute("/@creator/video/123456", false), "video");
+  assert.equal(resolveRoute("/@creator/photo/7401234567890", true), "feed");
+  assert.equal(resolveRoute("/@creator/photo/7401234567890", false), "video");
+  assert.equal(resolveRoute("/@creator", true), "profile");
+  assert.equal(resolveRoute("/foryou", false), "feed");
 });
 
 test("isDistractionElement flags distractions and protects core navigation", () => {
@@ -182,6 +195,7 @@ function createNode(tagName, attrs = {}, rect = { width: 0, height: 0 }) {
           s === "article" ||
           s === "nav" ||
           s === "aside" ||
+          s === "header" ||
           s === "li" ||
           s === "h2" ||
           s === "div"
@@ -451,4 +465,61 @@ test("navigateBack uses history.back when possible and falls back to /foryou", (
   assert.equal(fallbackTarget, "/foryou");
 
   assert.equal(navigateBack(null), "noop");
+});
+
+test("findTopBarContainers never hides search drawer or header containing search input", () => {
+  const docEl = createNode("html", {}, { width: 420, height: 668 });
+  const body = createNode("body", {}, { width: 420, height: 668 });
+
+  const searchDrawer = createNode("header", { "data-tiks-role": "topbar" }, { width: 320, height: 80 });
+  const searchBox = createNode("div", { "data-e2e": "search-box" }, { width: 280, height: 40 });
+  const searchInput = createNode("input", { "data-e2e": "search-user-input" }, { width: 240, height: 32 });
+  searchBox.appendChild(searchInput);
+  searchDrawer.appendChild(searchBox);
+
+  const promoHeader = createNode("header", {}, { width: 420, height: 56 });
+  const logo = createNode("div", { "data-e2e": "tiktok-logo" }, { width: 96, height: 32 });
+  promoHeader.appendChild(logo);
+
+  docEl.appendChild(body);
+  body.appendChild(searchDrawer);
+  body.appendChild(promoHeader);
+
+  const doc = {
+    body,
+    documentElement: docEl,
+    querySelector: (s) => body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+  };
+
+  const found = findTopBarContainers(doc, 420);
+  assert.equal(found.includes(searchDrawer), false);
+  assert.equal(found.includes(promoHeader), true);
+});
+
+test("findCommentsDrawerContainer detects signed-out comments sibling next to player column", () => {
+  const docEl = createNode("html", {}, { width: 420, height: 668 });
+  const body = createNode("body", {}, { width: 420, height: 668 });
+  const row = createNode("div", {}, { width: 420, height: 668 });
+  const playerCol = createNode("div", { "data-e2e": "anchoring-player-column" }, { width: 120, height: 668 });
+  const video = createNode("video", {}, { width: 120, height: 220 });
+  const commentsPanel = createNode("div", {}, { width: 300, height: 668 });
+  commentsPanel.textContent = "Comments 103 Log in to comment";
+
+  docEl.appendChild(body);
+  body.appendChild(row);
+  playerCol.appendChild(video);
+  row.appendChild(playerCol);
+  row.appendChild(commentsPanel);
+
+  const doc = {
+    body,
+    documentElement: docEl,
+    querySelector: (s) => body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+  };
+
+  const found = findCommentsDrawerContainer(doc, 420);
+  assert.equal(found, commentsPanel);
+  assert.notEqual(found, playerCol);
 });

@@ -8,6 +8,7 @@
     noHeavyCss: "tiks_no_heavy_css",
     sidebarCollapsed: "tiks_sidebar_collapsed",
     commentsCollapsed: "tiks_comments_collapsed",
+    disablePhotoAutoSlide: "tiks_disable_photo_autoslide",
   });
 
   const DEFAULTS = Object.freeze({
@@ -16,6 +17,7 @@
     disableHeavyCss: true,
     autoPauseInactive: true,
     autoScroll: false,
+    disablePhotoAutoSlide: true,
     compactCaption: true,
     sidebarCollapsed: true,
     commentsDrawerCollapsed: true,
@@ -29,6 +31,7 @@
     "disableHeavyCss",
     "autoPauseInactive",
     "autoScroll",
+    "disablePhotoAutoSlide",
     "compactCaption",
     "sidebarCollapsed",
     "commentsDrawerCollapsed",
@@ -73,6 +76,7 @@
       storage.setItem(LOCAL_KEYS.noHeavyCss, settings.disableHeavyCss ? "1" : "0");
       storage.setItem(LOCAL_KEYS.sidebarCollapsed, settings.sidebarCollapsed ? "1" : "0");
       storage.setItem(LOCAL_KEYS.commentsCollapsed, settings.commentsDrawerCollapsed ? "1" : "0");
+      storage.setItem(LOCAL_KEYS.disablePhotoAutoSlide, settings.disablePhotoAutoSlide ? "1" : "0");
     } catch (_err) {
       // Ignore storage access restrictions (e.g. private contexts).
     }

@@ -21,12 +21,24 @@
       "matches": [
         "https://*.tiktok.com/*"
       ],
+      "js": [
+        "scripts/photo-slide-guard.js"
+      ],
+      "run_at": "document_end",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*.tiktok.com/*"
+      ],
       "css": [
         "styles/minimal.css"
       ],
       "js": [
         "scripts/settings.js",
-        "scripts/dom-cleaner.js"
+        "scripts/dom-cleaner.js",
+        "scripts/playback-ux.js",
+        "scripts/settings-ui.js"
       ],
       "run_at": "document_start"
     }

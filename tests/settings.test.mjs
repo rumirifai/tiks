@@ -63,6 +63,7 @@ test("DEFAULTS matches SPEC schema and is frozen", () => {
     disableHeavyCss: true,
     autoPauseInactive: true,
     autoScroll: false,
+    disablePhotoAutoSlide: true,
     compactCaption: true,
     sidebarCollapsed: true,
     commentsDrawerCollapsed: true,
@@ -142,6 +143,7 @@ test("createSettingsManager load, get isolation, set, subscribe, and reset obey 
   assert.equal(loaded.autoScroll, true);
   assert.equal(loaded.codecFilterVp9Av1, false);
   assert.equal(localStorage.getItem(LOCAL_KEYS.codecFilter), "0");
+  assert.equal(localStorage.getItem(LOCAL_KEYS.disablePhotoAutoSlide), "1");
   assert.equal(docEl.dataset.tiksMinimal, "1");
   assert.equal(docEl.dataset.tiksSidebar, "collapsed");
   assert.equal(docEl.dataset.tiksComments, "collapsed");
