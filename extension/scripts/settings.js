@@ -6,6 +6,8 @@
     codecFilter: "tiks_codec_filter",
     minimalMode: "tiks_minimal_mode",
     noHeavyCss: "tiks_no_heavy_css",
+    sidebarCollapsed: "tiks_sidebar_collapsed",
+    commentsCollapsed: "tiks_comments_collapsed",
   });
 
   const DEFAULTS = Object.freeze({
@@ -69,6 +71,8 @@
       storage.setItem(LOCAL_KEYS.codecFilter, settings.codecFilterVp9Av1 ? "1" : "0");
       storage.setItem(LOCAL_KEYS.minimalMode, settings.minimalMode ? "1" : "0");
       storage.setItem(LOCAL_KEYS.noHeavyCss, settings.disableHeavyCss ? "1" : "0");
+      storage.setItem(LOCAL_KEYS.sidebarCollapsed, settings.sidebarCollapsed ? "1" : "0");
+      storage.setItem(LOCAL_KEYS.commentsCollapsed, settings.commentsDrawerCollapsed ? "1" : "0");
     } catch (_err) {
       // Ignore storage access restrictions (e.g. private contexts).
     }
@@ -97,6 +101,8 @@
     }
     let minimal = "1";
     let noHeavy = "1";
+    let sidebar = "collapsed";
+    let comments = "collapsed";
     if (storage && typeof storage.getItem === "function") {
       try {
         if (storage.getItem(LOCAL_KEYS.minimalMode) === "0") {
@@ -105,12 +111,20 @@
         if (storage.getItem(LOCAL_KEYS.noHeavyCss) === "0") {
           noHeavy = "0";
         }
+        if (storage.getItem(LOCAL_KEYS.sidebarCollapsed) === "0") {
+          sidebar = "open";
+        }
+        if (storage.getItem(LOCAL_KEYS.commentsCollapsed) === "0") {
+          comments = "open";
+        }
       } catch (_err) {
         // Keep defaults when localStorage is unavailable.
       }
     }
     docEl.dataset.tiksMinimal = minimal;
     docEl.dataset.tiksNoHeavyCss = noHeavy;
+    docEl.dataset.tiksSidebar = sidebar;
+    docEl.dataset.tiksComments = comments;
   }
 
   function storageGet(storageArea, key) {

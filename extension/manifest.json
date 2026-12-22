@@ -25,7 +25,8 @@
         "styles/minimal.css"
       ],
       "js": [
-        "scripts/settings.js"
+        "scripts/settings.js",
+        "scripts/dom-cleaner.js"
       ],
       "run_at": "document_start"
     }
