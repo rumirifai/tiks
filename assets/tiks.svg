@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="tiks">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#0f1014" />
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="none" stroke="#1f222a" stroke-width="2" />
+  <!-- Minimalist geometric T / play accent (cyan & pink-coral dual-tone) -->
+  <path d="M35 33h50a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H67v43a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4V49H35a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z" fill="#25f4ee" opacity="0.9" transform="translate(-3 -2)" />
+  <path d="M35 33h50a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H67v43a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4V49H35a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z" fill="#fe2c55" opacity="0.9" transform="translate(3 2)" />
+  <path d="M35 33h50a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H67v43a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4V49H35a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z" fill="#ffffff" />
+  <polygon points="75,64 95,75.5 75,87" fill="#fe2c55" />
+</svg>

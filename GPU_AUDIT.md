@@ -105,5 +105,34 @@ Sejak Chrome 137+, build resmi Google Chrome (`google-chrome-stable`) membatasi 
 1. Executor **wajib menguji terlebih dahulu** apakah `--load-extension=/path/to/extension` masih dimuat otomatis oleh `google-chrome-stable 159.0.8154.58-1` pada `--user-data-dir` terisolasi.
 2. **Jika `--load-extension` diabaikan oleh Chrome 159**:
    - Jangan membuang waktu mencari cara mengakali biner Chrome.
-   - `bin/tiks` harus menyediakan mode **`tiks --extensions`** (membuka jendela profil `tiks` ke `chrome://extensions` dengan address bar terlihat), dan `install.sh` / panduan setup mengarahkan langkah **one-time *Load unpacked*** ke folder ekstensi `tiks`.
+   - `bin/tiks` harus menyediakan mode **`tiks --extensions`** (membuka jendela profil `tiks` dengan instruksi menuju `chrome://extensions`), dan `install.sh` / panduan setup mengarahkan langkah **one-time *Load unpacked*** ke folder ekstensi `tiks`.
    - Karena profil `~/.local/share/tiks/chrome-profile` terisolasi dan persisten, ekstensi yang sudah di-*Load unpacked* satu kali akan tetap aktif pada setiap peluncuran `tiks` (`--app=https://www.tiktok.com`) berikutnya.
+
+---
+
+## 6. Hasil Verifikasi Live Phase 0 (2026-12-18)
+
+Seluruh temuan berikut telah diverifikasi langsung pada `google-chrome-stable 159.0.8154.58-1` (Linux Mint 22.3 Cinnamon X11, Intel HD Graphics 520):
+
+- **Set Flag VA-API Final (Terverifikasi `Hardware accelerated`)**:
+  ```bash
+  --ignore-gpu-blocklist
+  --enable-gpu-rasterization
+  --use-gl=angle
+  --use-angle=gl
+  --enable-zero-copy
+  --enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiVideoDecodeLinuxGL,VaapiIgnoreDriverChecks
+  ```
+- **Status `chrome://gpu`**:
+  - `Video Decode`: **`Hardware accelerated`**
+  - `Video Acceleration Information` -> `Decoding`:
+    - `Decode h264 baseline`: `16x16 to 4096x4096 pixels`
+    - `Decode h264 main`: `16x16 to 4096x4096 pixels`
+    - `Decode h264 high`: `16x16 to 4096x4096 pixels`
+    - `Decode vp8`: `16x16 to 4096x4096 pixels`
+    - `Decode hevc main`: `16x16 to 8192x8192 pixels`
+    - `Decode hevc main still-picture`: `16x16 to 8192x8192 pixels`
+  - Tidak ada profil decode `vp9` maupun `av1` (mengonfirmasi kebutuhan filter codec VP9/AV1 di Phase 2).
+- **Status `--load-extension`**: **DIABAIKAN** (`tiks-test` tidak dimuat di `chrome://extensions`, hanya `Google Docs Offline` bawaan). Solusi terkunci: **one-time *Load unpacked*** via `tiks --extensions` pada profil persisten `~/.local/share/tiks/chrome-profile`.
+- **Quirk CLI Chrome 159**: Argumen `chrome://gpu` dan `chrome://extensions` dari CLI diblokir/diabaikan oleh Chrome 159 (jatuh ke New Tab), sehingga pengguna perlu mengetik `chrome://gpu` atau `chrome://extensions` secara manual pada address bar (sudah ditangani dengan pesan bantuan di `bin/tiks`).
+- **`chrome://media-internals`**: Verifikasi decoder aktif (`kVideoDecoderName`) dan codec aktual saat memutar video TikTok dengan ekstensi filter codec aktif akan dilakukan pada **Phase 5 (`T8`)** setelah ekstensi Phase 2 terpasang.
