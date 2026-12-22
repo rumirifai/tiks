@@ -10,8 +10,8 @@ Legenda Status: `TODO` | `IN_PROGRESS` | `WAITING_USER` | `DONE` | `BLOCKED`
 |---|---|---|---|---|
 | `T0` | Phase 0 | Verifikasi runtime Chrome 159 (flag VA-API di `chrome://gpu`, status `--load-extension`, `xprop WM_CLASS`, inspeksi selektor DOM awal) | HITL (Checkpoint 1) | `DONE` |
 | `T1` | Phase 1 | Pastikan `.gitignore` tetap utuh, lalu buat `bin/tiks`, `assets/tiks.svg`, `desktop/tiks.desktop`, `install.sh`, `uninstall.sh` + lulus `bash -n` & `desktop-file-validate` | Otomatis | `DONE` |
-| `T2` | Phase 2 | Buat `extension/manifest.json`, `settings.js`, `codec-filter.js` (`MAIN` world, `document_start`), & basis `minimal.css` (matikan efek CSS berat) | Otomatis | `TODO` |
-| `T3` | Phase 2 | Buat & jalankan unit test `tests/codec-filter.test.mjs` dan `tests/settings.test.mjs` (`node --test`) | Otomatis | `TODO` |
+| `T2` | Phase 2 | Buat `extension/manifest.json`, `settings.js`, `codec-filter.js` (`MAIN` world, `document_start`), & basis `minimal.css` (matikan efek CSS berat) | Otomatis | `DONE` |
+| `T3` | Phase 2 | Buat & jalankan unit test `tests/codec-filter.test.mjs` dan `tests/settings.test.mjs` (`node --test`) | Otomatis | `DONE` |
 | `T4` | Phase 3 | Implementasikan `dom-cleaner.js` & lengkapi `minimal.css` (fokus video, 1 tombol toggle sidebar kiri atas, sidebar collapsible, comment drawer, caption 2 baris expand, sembunyikan distraksi, SPA hooks) | Otomatis | `TODO` |
 | `T5` | Phase 4 | Implementasikan `playback-ux.js` (shortcut lengkap + input guard, volume persisten, speed cycle + toast, `visibilitychange` auto-pause, auto-scroll) & `tests/playback-ux.test.mjs` | Otomatis | `TODO` |
 | `T6` | Phase 4 | Implementasikan `settings-ui.js` (tombol Gear di dalam Sidebar + Overlay Pengaturan In-Page dalam Shadow DOM + `Alt+,`) | Otomatis | `TODO` |
@@ -43,3 +43,4 @@ Legenda Status: `TODO` | `IN_PROGRESS` | `WAITING_USER` | `DONE` | `BLOCKED`
 ## 3. Log Catatan & Deviasi Executor
 
 - **Phase 0 (`T0`) & Phase 1 (`T1`)**: Chrome 159 memblokir URL `chrome://...` yang dikirim via CLI (otomatis jatuh ke New Tab) dan mengabaikan `--load-extension`. `bin/tiks` disesuaikan agar menghapus `--try-load-extension` dan mencetak petunjuk manual yang jelas pada mode `--gpu` dan `--extensions`. Ditemukan juga selektor distraksi tambahan `nav-short-drama` dan `copyright` di DOM awal TikTok untuk disembunyikan di Phase 3.
+- **Phase 2 (`T2` & `T3`)**: `extension/manifest.json` sementara hanya mendaftarkan skrip Phase 2 (`codec-filter.js` di `MAIN` world, `settings.js` + `minimal.css` di `ISOLATED` world) agar siap langsung di-*Load unpacked* tanpa error file hilang sebelum Phase 3 & 4 dibuat. `codec-filter.js` juga membungkus `navigator.mediaCapabilities.decodingInfo` selain `MediaSource.isTypeSupported` dan `HTMLMediaElement.canPlayType`.

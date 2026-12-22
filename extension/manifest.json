@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "tiks",
+  "version": "0.1.0",
+  "description": "Minimalist, hardware-accelerated TikTok desktop experience for Intel HD 520",
+  "permissions": [
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.tiktok.com/*"
+      ],
+      "js": [
+        "scripts/codec-filter.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*.tiktok.com/*"
+      ],
+      "css": [
+        "styles/minimal.css"
+      ],
+      "js": [
+        "scripts/settings.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
