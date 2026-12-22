@@ -45,7 +45,7 @@ Executor dilarang menebak hasil runtime GUI atau selektor DOM yang belum diverif
    - Cek `chrome://media-internals` saat memutar video FYP: pastikan `kVideoDecoderName` memakai decoder hardware dan codec bukan VP9/AV1 saat filter aktif.
    - Amati kelancaran scroll & penggunaan CPU dibanding Chrome biasa.
    - Uji fungsi wajib: FYP, Following, Search (`/`), Inbox/Notifikasi, Profile, Like (`L`), Komentar (`C` buka drawer, ketik & kirim tanpa bocor shortcut).
-   - Uji seluruh shortcut keyboard, Overlay Pengaturan In-Page (`Alt+,` & tombol gear di dalam sidebar), serta pengelompokan ikon di menu/taskbar Cinnamon.
+   - Uji seluruh shortcut keyboard, Overlay Pengaturan In-Page (`G` & tombol gear di dalam sidebar), serta pengelompokan ikon di menu/taskbar Cinnamon.
 3. Executor menandai `T8` di `TASKS.md` sebagai **`WAITING_USER`**. Jika ada selektor DOM TikTok yang meleset, minta pengguna menempelkan cuplikan `outerHTML` elemen terkait agar executor memperbaikinya dengan presisi.
 
 ---
@@ -84,7 +84,7 @@ Semua berkas di `extension/` dan `tests/` wajib mematuhi kontrak persis berikut:
 
 ### D. Kontrak Perilaku UI & Playback
 - **`autoPauseInactive`**: hanya menjeda video aktif ketika `document.visibilityState === "hidden"` (`visibilitychange`) serta menjeda elemen `<video>` yang berada di luar viewport. **JANGAN** menjeda pada event `window.blur` agar pemutaran tetap berjalan ketika jendela `tiks` diletakkan *side-by-side* dengan jendela lain.
-- **Akses mouse saat Sidebar `collapsed`**: sediakan **tepat 1 tombol tipis semi-transparan di pojok kiri atas** (`.tiks-sidebar-toggle`) untuk membuka/menutup Sidebar. Tombol Gear Pengaturan ditempatkan **di dalam Sidebar**, sementara shortcut `Alt+,` membuka Overlay Pengaturan kapan saja.
+- **Akses mouse saat Sidebar `collapsed`**: sediakan **tepat 1 tombol tipis semi-transparan di pojok kiri atas** (`.tiks-sidebar-toggle`) untuk membuka/menutup Sidebar. Tombol Gear Pengaturan ditempatkan **di dalam Sidebar**, sementara shortcut `G` membuka Overlay Pengaturan kapan saja.
 - **Isolasi Overlay & Toast**: Overlay Pengaturan In-Page dirender di dalam **Shadow DOM** (`<div id="tiks-settings-host">`, mode `open`) agar tidak bentrok dengan CSS TikTok. Elemen toast status tidak boleh memblokir klik mouse pada video (`pointer-events: none`).
 
 ### E. Kompatibilitas Classic Script & `node --test` (Zero Bundler)

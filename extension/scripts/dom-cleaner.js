@@ -89,6 +89,12 @@
     '[data-e2e="comment-list"]',
     '[data-e2e="browse-comment-list"]',
     '[data-e2e="comment-input"]',
+    '[data-e2e="comment-level-1"]',
+    '[data-e2e="comment-item"]',
+    '[data-e2e="comment-post"]',
+    '[data-e2e="comment-username-1"]',
+    '[data-e2e="comment-like-icon"]',
+    '[data-e2e="comment-reply-1"]',
   ].join(", ");
 
   const COMMENT_BUTTON_SELECTOR = [
@@ -99,9 +105,10 @@
 
   const TOPBAR_ANCHOR_SELECTOR = [
     '[data-e2e="tiktok-logo"]',
-    '[data-e2e="search-box"]',
     '[data-e2e="explore-category-chip"]',
   ].join(", ");
+
+  const SEARCH_UI_SELECTOR = '[data-e2e="search-user-input"], [data-e2e="search-box"], input[type="search"]';
 
   const ACTION_BAR_ANCHOR_SELECTOR = '[data-e2e="like-icon"], [data-e2e="comment-icon"]';
 
@@ -160,7 +167,7 @@
     if (p === "/search" || p.startsWith("/search/")) {
       return "search";
     }
-    if (/^\/@[^/]+\/video\//.test(p) || p.startsWith("/t/")) {
+    if (/^\/@[^/]+\/(?:video|photo)\//.test(p) || p.startsWith("/t/")) {
       return "video";
     }
     if (/^\/@[^/]+\/?$/.test(p)) {
@@ -170,6 +177,14 @@
       return "messages";
     }
     return "other";
+  }
+
+  function resolveRoute(pathname, hasFeedRoot) {
+    const base = classifyRoute(pathname);
+    if (hasFeedRoot && (base === "feed" || base === "video")) {
+      return "feed";
+    }
+    return base;
   }
 
   function isCoreHref(href) {
@@ -418,9 +433,16 @@
     const vw = typeof viewportWidth === "number" ? viewportWidth : getViewportWidth();
     const found = new Set();
 
+    function containsSearchUi(el) {
+      return Boolean(el && typeof el.querySelector === "function" && el.querySelector(SEARCH_UI_SELECTOR));
+    }
+
     const existingTopbars = doc.querySelectorAll('[data-tiks-role="topbar"]');
     for (const el of existingTopbars) {
       if (typeof el.closest === "function" && el.closest('[data-tiks-role="sidebar"]')) {
+        continue;
+      }
+      if (containsSearchUi(el)) {
         continue;
       }
       if (isSafeToHideContainer(el, doc, vw, "topbar")) {
@@ -431,6 +453,9 @@
     const semanticHeaders = doc.querySelectorAll('header, [role="banner"]');
     for (const el of semanticHeaders) {
       if (typeof el.closest === "function" && el.closest('[data-tiks-role="sidebar"]')) {
+        continue;
+      }
+      if (containsSearchUi(el)) {
         continue;
       }
       if (isSafeToHideContainer(el, doc, vw, "topbar")) {
@@ -449,7 +474,7 @@
       let node = anchor;
       let candidate = null;
       while (node && node !== doc.body && node !== doc.documentElement) {
-        if (!isSafeToHideContainer(node, doc, vw, "topbar")) {
+        if (!isSafeToHideContainer(node, doc, vw, "topbar") || containsSearchUi(node)) {
           break;
         }
         const rect = node.getBoundingClientRect();
@@ -468,8 +493,54 @@
     return Array.from(found);
   }
 
+  function looksLikeCommentsPanel(node) {
+    if (!node) {
+      return false;
+    }
+    if (typeof node.querySelector === "function") {
+      if (node.querySelector(COMMENT_ANCHOR_SELECTOR)) {
+        return true;
+      }
+      if (node.querySelector('[data-e2e*="comment" i]') && !node.querySelector('[data-e2e="comment-icon"]')) {
+        return true;
+      }
+    }
+    const text = typeof node.textContent === "string" ? node.textContent.slice(0, 240) : "";
+    if (/^\s*(Comments|Komentar)\b/i.test(text) || /Log in to comment/i.test(text)) {
+      return true;
+    }
+    return false;
+  }
+
   function findCommentsDrawerContainer(doc, viewportWidth) {
     const vw = typeof viewportWidth === "number" ? viewportWidth : getViewportWidth();
+
+    // Strategy 1: direct sibling of anchoring-player-column (works signed-in & signed-out)
+    const playerCol = doc.querySelector('[data-e2e="anchoring-player-column"]');
+    if (playerCol && playerCol.parentElement && playerCol.parentElement.children) {
+      for (const sib of Array.from(playerCol.parentElement.children)) {
+        if (sib === playerCol) {
+          continue;
+        }
+        if (!isSafeToHideContainer(sib, doc, vw, "comments")) {
+          continue;
+        }
+        const rect =
+          typeof sib.getBoundingClientRect === "function"
+            ? sib.getBoundingClientRect()
+            : { width: 0, height: 0 };
+        const alreadyTagged =
+          typeof sib.getAttribute === "function" && sib.getAttribute("data-tiks-role") === "comments-drawer";
+        if (
+          ((isZeroRect(rect) && alreadyTagged) || (rect.width >= 140 && rect.height >= 200)) &&
+          looksLikeCommentsPanel(sib)
+        ) {
+          return sib;
+        }
+      }
+    }
+
+    // Strategy 2: fallback anchor climb (e.g. /video/... routes)
     const anchor = doc.querySelector(COMMENT_ANCHOR_SELECTOR);
     if (!anchor) {
       return null;
@@ -488,7 +559,7 @@
         if (alreadyTagged) {
           best = node;
         }
-      } else if (rect.width >= 260 && rect.width <= 580 && rect.height >= 200) {
+      } else if (rect.width >= 160 && rect.height >= 160) {
         best = node;
       }
       node = node.parentElement;
@@ -639,6 +710,7 @@
     let rafPending = false;
     let observer = null;
     let loadingFallbackTimer = null;
+    let lastCommentsOpenAt = 0;
 
     function clearLoadingState() {
       if (loadingFallbackTimer !== null) {
@@ -652,10 +724,48 @@
 
     function syncRoute() {
       const pathname = window.location ? window.location.pathname : "/";
-      if (pathname !== lastPathname) {
+      const hasFeedRoot = Boolean(doc.getElementById("main-content-homepage_hot"));
+      const nextRoute = resolveRoute(pathname, hasFeedRoot);
+      if (pathname !== lastPathname || docEl.dataset.tiksRoute !== nextRoute) {
         lastPathname = pathname;
-        docEl.dataset.tiksRoute = classifyRoute(pathname);
+        docEl.dataset.tiksRoute = nextRoute;
       }
+    }
+
+    function findCommentsCloseButton(drawer) {
+      if (!drawer || typeof drawer.querySelector !== "function") {
+        return null;
+      }
+      const explicit = drawer.querySelector(COMMENT_CLOSE_SELECTOR);
+      if (explicit) {
+        return explicit;
+      }
+      if (typeof drawer.getBoundingClientRect !== "function" || typeof drawer.querySelectorAll !== "function") {
+        return null;
+      }
+      const drawerRect = drawer.getBoundingClientRect();
+      const buttons = drawer.querySelectorAll('button, [role="button"]');
+      let best = null;
+      let bestRight = -Infinity;
+      for (const btn of buttons) {
+        if (!btn.querySelector || !btn.querySelector("svg")) {
+          continue;
+        }
+        const rect = btn.getBoundingClientRect();
+        if (
+          rect.width > 0 &&
+          rect.width <= 52 &&
+          rect.height > 0 &&
+          rect.height <= 52 &&
+          rect.top - drawerRect.top >= -4 &&
+          rect.top - drawerRect.top <= 72 &&
+          rect.right > bestRight
+        ) {
+          best = btn;
+          bestRight = rect.right;
+        }
+      }
+      return best;
     }
 
     function markDistractions() {
@@ -739,6 +849,9 @@
         drawer.setAttribute("data-tiks-role", "comments-drawer");
       }
       clearStaleRole("comments-drawer", validDrawers);
+      if (!drawer && docEl.dataset.tiksComments === "open" && Date.now() - lastCommentsOpenAt > 600) {
+        docEl.dataset.tiksComments = "collapsed";
+      }
 
       markActionBars(doc);
       markCaptions();
@@ -781,21 +894,31 @@
     window.addEventListener("tiks:toggle-comments", () => {
       const wasOpen = docEl.dataset.tiksComments === "open";
       if (wasOpen) {
-        docEl.dataset.tiksComments = "collapsed";
         const active = doc.activeElement;
         if (active && typeof active.blur === "function" && active.closest('[data-tiks-role="comments-drawer"]')) {
           active.blur();
         }
+        const drawer = doc.querySelector('[data-tiks-role="comments-drawer"]');
+        const closeBtn = findCommentsCloseButton(drawer);
+        docEl.dataset.tiksComments = "collapsed";
+        if (closeBtn && typeof closeBtn.click === "function") {
+          closeBtn.click();
+        }
         return;
       }
-      docEl.dataset.tiksComments = "open";
-      const drawer = doc.querySelector('[data-tiks-role="comments-drawer"]');
-      if (!drawer) {
+      const existingDrawer = doc.querySelector('[data-tiks-role="comments-drawer"]');
+      if (!existingDrawer) {
         const commentBtn = findActiveCommentButton(doc);
-        if (commentBtn && typeof commentBtn.click === "function") {
-          commentBtn.click();
+        if (commentBtn) {
+          const clickable =
+            (typeof commentBtn.closest === "function" && commentBtn.closest("button")) || commentBtn;
+          if (typeof clickable.click === "function") {
+            clickable.click();
+          }
         }
       }
+      docEl.dataset.tiksComments = "open";
+      lastCommentsOpenAt = Date.now();
       scheduleScan();
     });
 
@@ -816,8 +939,9 @@
           return;
         }
 
-        if (target.closest('[data-e2e="comment-icon"], [data-e2e="browse-comment-icon"]')) {
+        if (target.closest('[data-e2e="comment-icon"], [data-e2e="browse-comment-icon"], button[aria-label*="comment" i]')) {
           docEl.dataset.tiksComments = "open";
+          lastCommentsOpenAt = Date.now();
           scheduleScan();
           return;
         }
@@ -826,6 +950,15 @@
         if (closeBtn && (closeBtn.getAttribute("data-e2e") === "browse-close" || closeBtn.closest('[data-tiks-role="comments-drawer"]'))) {
           docEl.dataset.tiksComments = "collapsed";
           return;
+        }
+
+        const activeDrawer = target.closest('[data-tiks-role="comments-drawer"]');
+        if (activeDrawer) {
+          const headerCloseBtn = findCommentsCloseButton(activeDrawer);
+          if (headerCloseBtn && (target === headerCloseBtn || (headerCloseBtn.contains && headerCloseBtn.contains(target)))) {
+            docEl.dataset.tiksComments = "collapsed";
+            return;
+          }
         }
 
         if (docEl.dataset.tiksMinimal === "1" && docEl.dataset.tiksCompactCaption === "1") {
@@ -878,11 +1011,14 @@
       DISTRACTION_HREF_PREFIXES,
       CORE_KEEP_E2E,
       classifyRoute,
+      resolveRoute,
       isDistractionElement,
       hideDistractionWithWrapper,
       isSafeToHideContainer,
       isZeroRect,
       findSidebarContainer,
+      findTopBarContainers,
+      findCommentsDrawerContainer,
       markActionBars,
       hasFeedReadyContent,
       shouldShowBackButton,
